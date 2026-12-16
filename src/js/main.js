@@ -4,7 +4,6 @@
 
 import * as api from "./api/mealdb.js";
 import * as nutritionApi from "./api/nutrition.js";
-import * as productsApi from "./api/products.js";
 import * as state from "./state/appState.js";
 import * as ui from "./ui/components.js";
 
@@ -71,35 +70,17 @@ const els = {
   logMealPreviewCarbs: document.getElementById("log-meal-preview-carbs"),
   logMealPreviewFat: document.getElementById("log-meal-preview-fat"),
 
-  // Products
-  productsSection: document.getElementById("products-section"),
-  productSearchInput: document.getElementById("product-search-input"),
-  searchProductBtn: document.getElementById("search-product-btn"),
-  barcodeInput: document.getElementById("barcode-input"),
-  lookupBarcodeBtn: document.getElementById("lookup-barcode-btn"),
-  productsGrid: document.getElementById("products-grid"),
-  productsCount: document.getElementById("products-count"),
-  nutriScoreFilterBtns: Array.from(
-    document.querySelectorAll(".nutri-score-filter"),
-  ),
-  productCategoriesRow: document.getElementById("product-categories"),
-
   // Food log
   foodlogSection: document.getElementById("foodlog-section"),
   insightsSection: document.getElementById("insights-section"),
-  comparisonResults: document.getElementById("comparison-results"),
-  compareClearBtn: document.getElementById("compare-clear-btn"),
+  mealComparisonResults: document.getElementById("meal-comparison-results"),
+  mealCompareClearBtn: document.getElementById("meal-compare-clear-btn"),
   plannerForm: document.getElementById("planner-form"),
   plannerIngredient: document.getElementById("planner-ingredient"),
   plannerGoal: document.getElementById("planner-goal"),
   plannerResults: document.getElementById("planner-results"),
   insightMetrics: document.getElementById("insight-metrics"),
   habitInsights: document.getElementById("habit-insights"),
-  cameraScanBtn: document.getElementById("camera-scan-btn"),
-  cameraScanPanel: document.getElementById("camera-scan-panel"),
-  barcodeVideo: document.getElementById("barcode-video"),
-  cameraScanStatus: document.getElementById("camera-scan-status"),
-  cameraStopBtn: document.getElementById("camera-stop-btn"),
   foodlogDate: document.getElementById("foodlog-date"),
   loggedItemsList: document.getElementById("logged-items-list"),
   clearFoodlogBtn: document.getElementById("clear-foodlog"),
@@ -121,7 +102,6 @@ const els = {
 const PAGE_SECTIONS = {
   meals: [els.searchFiltersSection, els.categoriesSection, els.recipesSection],
   mealDetail: [els.mealDetails],
-  products: [els.productsSection],
   foodlog: [els.foodlogSection],
   insights: [els.insightsSection],
 };
@@ -130,10 +110,6 @@ const HEADER_COPY = {
   meals: {
     title: "Meals & Recipes",
     subtitle: "Discover delicious and nutritious recipes tailored for you",
-  },
-  products: {
-    title: "Product Scanner",
-    subtitle: "Search packaged products and check their nutrition grade",
   },
   foodlog: {
     title: "Food Log",
@@ -170,7 +146,7 @@ function hideLoadingOverlay() {
 
 /**
  * Toggles visibility of page sections to show only the requested section.
- * @param {string} sectionKey - The key of the section to display (e.g., 'meals', 'products').
+ * @param {string} sectionKey - The key of the section to display.
  */
 function showSection(sectionKey) {
   Object.values(PAGE_SECTIONS)
@@ -188,7 +164,7 @@ function showSection(sectionKey) {
  * @param {string} page - The current active page identifier.
  */
 function setActiveNavLink(page) {
-  const order = ["meals", "products", "insights", "foodlog"];
+  const order = ["meals", "insights", "foodlog"];
   const activeIndex = order.indexOf(page);
   els.navLinks.forEach((link, i) => {
     if (i === activeIndex) {
@@ -205,10 +181,9 @@ function setActiveNavLink(page) {
 
 /**
  * Navigates the app to a specific top-level page, resetting views and rendering necessary data.
- * @param {string} page - The target page identifier ('meals', 'products', 'foodlog').
+ * @param {string} page - The target page identifier.
  */
 function navigateTo(page) {
-  stopBarcodeCamera();
   state.setPage(page);
   state.setMealsView("list");
   setActiveNavLink(page);
@@ -227,52 +202,6 @@ function navigateTo(page) {
 
   closeSidebar();
   window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-let cameraStream = null;
-let cameraScanTimer = null;
-async function startBarcodeCamera() {
-  if (!navigator.mediaDevices?.getUserMedia || !("BarcodeDetector" in window)) {
-    els.cameraScanStatus.textContent = "Camera scanning is not supported in this browser. Enter the barcode above instead.";
-    els.cameraScanPanel.hidden = false;
-    return;
-  }
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-    els.barcodeVideo.srcObject = cameraStream;
-    els.cameraScanPanel.hidden = false;
-    await els.barcodeVideo.play();
-    els.cameraScanStatus.textContent = "Point your camera at a product barcode.";
-    const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
-    const scan = async () => {
-      if (!cameraStream) return;
-      try {
-        const codes = await detector.detect(els.barcodeVideo);
-        if (codes.length) {
-          els.barcodeInput.value = codes[0].rawValue;
-          stopBarcodeCamera();
-          lookupBarcode(els.barcodeVideo.dataset.scannedBarcode || els.barcodeInput.value.trim());
-          return;
-        }
-      } catch { /* Wait for the next video frame. */ }
-      cameraScanTimer = setTimeout(scan, 350);
-    };
-    scan();
-  } catch {
-    cameraStream?.getTracks().forEach((track) => track.stop());
-    cameraStream = null;
-    if (els.barcodeVideo) els.barcodeVideo.srcObject = null;
-    els.cameraScanPanel.hidden = false;
-    els.cameraScanStatus.textContent = "Camera access was unavailable. You can enter the barcode manually.";
-  }
-}
-function stopBarcodeCamera() {
-  clearTimeout(cameraScanTimer);
-  cameraScanTimer = null;
-  cameraStream?.getTracks().forEach((track) => track.stop());
-  cameraStream = null;
-  if (els.barcodeVideo) els.barcodeVideo.srcObject = null;
-  if (els.cameraScanPanel) els.cameraScanPanel.hidden = true;
 }
 
 /**
@@ -325,73 +254,32 @@ async function loadCuisines() {
   if (!els.cuisinePillsRow) return;
   ui.renderSkeletonPills(els.cuisinePillsRow);
   try {
-    const areas = await api.getAreas();
-    ui.renderCuisinePills(areas, els.cuisinePillsRow, state.state.selectedArea);
+    cuisineAreas = await api.getAreas();
+    ui.renderCuisinePills(cuisineAreas, els.cuisinePillsRow, state.state.selectedArea, cuisinePillsExpanded);
   } catch (err) {
     // Non-critical: fall back to just "All Cuisines" rather than blocking the page.
     console.warn("Couldn't load cuisine list:", err.message);
-    ui.renderCuisinePills([], els.cuisinePillsRow, null);
+    cuisineAreas = [];
+    ui.renderCuisinePills(cuisineAreas, els.cuisinePillsRow, null, cuisinePillsExpanded);
   }
-  // Wait a frame so the browser has actually laid out the wrapped pills
-  // before measuring row heights.
-  requestAnimationFrame(() => applyCuisinePillsCollapse());
+  updateCuisineMoreButton();
 }
 
 /* -------------------------------------------------------------------- */
-/*  Cuisine pills: collapse to 2 lines with a "See more" toggle          */
+/*  Cuisine pills: show eight, then expand or remove the extra items      */
 /* -------------------------------------------------------------------- */
 
 let cuisinePillsExpanded = false;
+let cuisineAreas = [];
 
-/**
- * Measures how tall the row needs to be to show exactly its first two
- * lines of pills, using getBoundingClientRect (viewport-relative, so it
- * doesn't matter what the row's offsetParent is). Returns null if
- * everything already fits within 2 lines - nothing to collapse.
- */
-function measureCollapsedCuisineHeight() {
-  const row = els.cuisinePillsRow;
-  const pills = Array.from(row.children);
-  if (pills.length === 0) return null;
-
-  const rowRect = row.getBoundingClientRect();
-  const pillRects = pills.map((p) => p.getBoundingClientRect());
-  const rowTops = [...new Set(pillRects.map((r) => Math.round(r.top)))].sort(
-    (a, b) => a - b,
-  );
-
-  if (rowTops.length <= 2) return null;
-
-  const secondRowBottom = Math.max(
-    ...pillRects
-      .filter((r) => Math.round(r.top) === rowTops[1])
-      .map((r) => r.bottom),
-  );
-  return Math.ceil(secondRowBottom - rowRect.top);
-}
-
-/**
- * Applies a max-height CSS style to visually limit the cuisine pills row to two lines.
- */
-function applyCuisinePillsCollapse() {
-  const row = els.cuisinePillsRow;
+function updateCuisineMoreButton() {
   const btn = els.cuisineSeeMoreBtn;
-  if (!row || !btn) return;
-
-  if (cuisinePillsExpanded) {
-    row.style.maxHeight = "none";
-    return;
-  }
-
-  const collapsedHeight = measureCollapsedCuisineHeight();
-  if (collapsedHeight == null) {
-    // Everything fits in 2 lines already - no toggle needed.
-    row.style.maxHeight = "none";
-    btn.style.display = "none";
-  } else {
-    row.style.maxHeight = `${collapsedHeight}px`;
-    btn.style.display = "inline-flex";
-  }
+  if (!btn) return;
+  btn.style.display = cuisineAreas.length > 8 ? "inline-flex" : "none";
+  btn.classList.toggle("expanded", cuisinePillsExpanded);
+  btn.setAttribute("aria-expanded", String(cuisinePillsExpanded));
+  const label = btn.querySelector("span");
+  if (label) label.textContent = cuisinePillsExpanded ? "Show less" : "Show more";
 }
 
 /**
@@ -399,14 +287,12 @@ function applyCuisinePillsCollapse() {
  */
 function toggleCuisinePillsExpanded() {
   cuisinePillsExpanded = !cuisinePillsExpanded;
-  const btn = els.cuisineSeeMoreBtn;
-  if (btn) {
-    btn.classList.toggle("expanded", cuisinePillsExpanded);
-    const label = btn.querySelector("span");
-    if (label)
-      label.textContent = cuisinePillsExpanded ? "See less" : "See more";
+  if (!cuisinePillsExpanded && state.state.selectedArea && !cuisineAreas.slice(0, 8).includes(state.state.selectedArea)) {
+    state.clearFilters();
+    loadInitialRecipes();
   }
-  applyCuisinePillsCollapse();
+  ui.renderCuisinePills(cuisineAreas, els.cuisinePillsRow, state.state.selectedArea, cuisinePillsExpanded);
+  updateCuisineMoreButton();
 }
 
 /**
@@ -446,6 +332,7 @@ function renderRecipes(meals) {
     ui.renderRecipeCards(meals, els.recipesGrid);
   }
   ui.updateRecipesCount(els.recipesCount, meals.length);
+  syncMealCompareButtons();
 }
 
 /**
@@ -879,17 +766,48 @@ function renderInsightsPage() {
   els.habitInsights.innerHTML = notes.map(([title, body, icon]) => `<div class="habit-note"><i class="fa-solid ${icon}"></i><div><h4>${title}</h4><p>${body}</p></div></div>`).join("");
 }
 
-const comparisonSelection = [];
-function renderComparison() {
-  if (!els.comparisonResults) return;
-  if (comparisonSelection.length < 2) {
-    els.comparisonResults.innerHTML = `<p class="col-span-2 text-sm text-gray-400">${comparisonSelection.length ? "Select one more product to compare." : "Your comparison will appear here."}</p>`;
+let mealComparisonSelection = [];
+let mealComparisonToken = 0;
+
+async function renderMealComparison() {
+  const container = els.mealComparisonResults;
+  if (!container) return;
+  const token = ++mealComparisonToken;
+  if (mealComparisonSelection.length < 2) {
+    container.innerHTML = `<p class="text-sm text-gray-400">${mealComparisonSelection.length ? "Choose one more recipe to compare." : "Select two recipes to see their nutrition side by side."}</p>`;
     return;
   }
-  const [a, b] = comparisonSelection;
-  const rows = [["Calories", "calories", "kcal"], ["Protein", "protein", "g"], ["Carbs", "carbs", "g"], ["Fat", "fat", "g"], ["Sugar", "sugar", "g"]];
-    const safe = (value) => String(value || "Product").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-    els.comparisonResults.innerHTML = [a,b].map((product, side) => `<div class="comparison-product"><h4>${safe(product.name)}</h4><p class="text-xs text-gray-500 mb-3">Per 100g · Nutri-Score ${safe((product.nutritionGrade || "?").toUpperCase())}</p>${rows.map(([label,key,unit]) => { const val=Number(product.nutrients?.[key])||0; const other=Number((side? a:b).nutrients?.[key])||0; return `<div class="comparison-row"><span>${label}</span><strong class="${val < other ? "better-value" : ""}">${val.toFixed(1)} ${unit}</strong></div>`; }).join("")}</div>`).join("");
+  container.innerHTML = `<p class="text-sm text-gray-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Calculating estimated nutrition…</p>`;
+  const results = await Promise.all(mealComparisonSelection.map(async (meal) => {
+    try {
+      const detailed = meal.strIngredient1 ? meal : await api.lookupMeal(meal.idMeal);
+      const nutrition = nutritionApi.getCachedNutrition(detailed.idMeal) || await nutritionApi.analyzeNutrition(detailed);
+      return { meal: detailed, nutrition };
+    } catch { return { meal, nutrition: null }; }
+  }));
+  if (token !== mealComparisonToken) return;
+  const rows = [["Calories", "caloriesPerServing", "kcal"], ["Protein", "protein", "g"], ["Carbohydrates", "carbs", "g"], ["Fat", "fat", "g"], ["Fiber", "fiber", "g"], ["Sugar", "sugar", "g"]];
+  container.innerHTML = `<div class="meal-comparison-grid">${results.map(({ meal, nutrition }) => `<article class="meal-comparison-card"><img src="${ui.escapeHtml(meal.strMealThumb)}" alt=""><h4>${ui.escapeHtml(meal.strMeal)}</h4><p>Estimated nutrition per serving</p>${nutrition ? rows.map(([label,key,unit]) => `<div class="comparison-row"><span>${label}</span><strong>${Math.round(Number(nutrition[key]) || 0)} ${unit}</strong></div>`).join("") : `<p class="nutrition-unavailable">Nutrition estimate unavailable for this recipe.</p>`}</article>`).join("")}</div>`;
+}
+
+function toggleMealComparison(mealId) {
+  const existing = mealComparisonSelection.findIndex((meal) => String(meal.idMeal) === String(mealId));
+  if (existing >= 0) mealComparisonSelection.splice(existing, 1);
+  else {
+    const meal = state.state.recipes.find((item) => String(item.idMeal) === String(mealId));
+    mealComparisonSelection.push(meal || { idMeal: mealId });
+    if (mealComparisonSelection.length > 2) mealComparisonSelection.shift();
+  }
+  syncMealCompareButtons();
+  renderMealComparison();
+}
+
+function syncMealCompareButtons() {
+  document.querySelectorAll(".compare-meal-btn").forEach((button) => {
+    const selected = mealComparisonSelection.some((meal) => String(meal.idMeal) === button.dataset.mealId);
+    button.classList.toggle("selected", selected);
+    button.innerHTML = `<i class="fa-solid ${selected ? "fa-check" : "fa-code-compare"} mr-1"></i>${selected ? "Selected" : "Compare meal"}`;
+  });
 }
 
 /**
@@ -909,176 +827,6 @@ async function clearFoodLog() {
   }
   state.clearFoodLog();
   renderFoodLogPage();
-}
-
-/* -------------------------------------------------------------------- */
-/*  Products page                                                       */
-/* -------------------------------------------------------------------- */
-
-// Last fetched raw product list, kept so the Nutri-Score filter can
-// re-filter client-side instead of re-hitting the API (the search/
-// category/barcode endpoints don't document a grade filter param).
-let lastProductResults = [];
-let lastProductTotal = null;
-let activeGradeFilter = ""; // "" = All
-
-/**
- * Returns a subset of products filtered by the currently active Nutri-Score grade.
- * @param {Array} products - The array of products to filter.
- * @returns {Array} The filtered product array.
- */
-function applyGradeFilter(products) {
-  if (!activeGradeFilter) return products;
-  return products.filter(
-    (p) => (p.nutritionGrade || "").toLowerCase() === activeGradeFilter,
-  );
-}
-
-/**
- * Handles rendering logic for a fetched set of products, including fallback empty states.
- * @param {Array} products - Array of product objects.
- * @param {Object} [options] - Options object including the total available count.
- */
-function renderProductsResult(products, { total } = {}) {
-  lastProductResults = products;
-  lastProductTotal = total ?? null;
-
-  const filtered = applyGradeFilter(products);
-
-  if (filtered.length === 0) {
-    ui.renderEmptyState(els.productsGrid, {
-      title: "No products found",
-      subtitle: activeGradeFilter
-        ? "Try a different Nutri-Score filter."
-        : "Try a different search term or barcode.",
-      icon: "fa-barcode",
-    });
-  } else {
-    ui.renderProductCards(filtered, els.productsGrid);
-  }
-
-  ui.updateProductsCount(els.productsCount, filtered.length, {
-    total:
-      !activeGradeFilter && total && total !== products.length
-        ? total
-        : undefined,
-  });
-}
-
-/**
- * Updates the visual active state of the Nutri-Score filter buttons on the products page.
- * @param {string} grade - The specific Nutri-Score grade to highlight.
- */
-function setActiveGradeFilterBtn(grade) {
-  els.nutriScoreFilterBtns.forEach((btn) => {
-    const isActive = (btn.dataset.grade || "") === grade;
-    if (isActive) {
-      btn.classList.add("bg-emerald-600", "text-white");
-    } else {
-      btn.classList.remove("bg-emerald-600", "text-white");
-    }
-  });
-}
-
-/**
- * Executes a name search for products against the API and updates the UI grid.
- * @param {string} term - The text search query for the products.
- */
-async function runProductSearch(term) {
-  if (!term) return;
-  activeGradeFilter = "";
-  setActiveGradeFilterBtn("");
-  ui.renderSkeletonCards(els.productsGrid);
-  try {
-    const { results, pagination } = await productsApi.searchProducts(term);
-    renderProductsResult(results, { total: pagination?.total });
-  } catch (err) {
-    ui.renderErrorState(els.productsGrid, err.message, {
-      onRetry: () => runProductSearch(term),
-    });
-    els.productsCount.textContent = "";
-  }
-}
-
-/**
- * Executes a barcode lookup via the products API and renders a single matching product.
- * @param {string} barcode - The numerical barcode sequence.
- */
-async function lookupBarcode(barcode) {
-  if (!barcode) return;
-  activeGradeFilter = "";
-  setActiveGradeFilterBtn("");
-  ui.renderSkeletonCards(els.productsGrid);
-  try {
-    const product = await productsApi.getProductByBarcode(barcode);
-    if (!product) {
-      ui.renderEmptyState(els.productsGrid, {
-        title: "No product found",
-        subtitle: `No product matches barcode "${barcode}".`,
-        icon: "fa-barcode",
-      });
-      els.productsCount.textContent = "No products found";
-      lastProductResults = [];
-      return;
-    }
-    renderProductsResult([product]);
-  } catch (err) {
-    ui.renderErrorState(els.productsGrid, err.message, {
-      onRetry: () => lookupBarcode(barcode),
-    });
-    els.productsCount.textContent = "";
-  }
-}
-
-/**
- * Fetches and filters the products list by a specific category ID, updating the UI.
- * @param {string} categoryId - The unique ID of the product category.
- * @param {string} categoryLabel - The human-readable name of the category.
- */
-async function filterProductsByCategory(categoryId, categoryLabel) {
-  activeGradeFilter = "";
-  setActiveGradeFilterBtn("");
-  els.productSearchInput.value = "";
-  els.barcodeInput.value = "";
-  ui.renderSkeletonCards(els.productsGrid);
-  try {
-    const { results, pagination } =
-      await productsApi.getProductsByCategory(categoryId);
-    renderProductsResult(results, { total: pagination?.total });
-  } catch (err) {
-    ui.renderErrorState(els.productsGrid, err.message, {
-      onRetry: () => filterProductsByCategory(categoryId, categoryLabel),
-    });
-    els.productsCount.textContent = "";
-  }
-}
-
-/**
- * Fetches the available product categories from the API to populate the category chips row.
- */
-async function loadProductCategories() {
-  if (!els.productCategoriesRow) return;
-  try {
-    const categories = await productsApi.getProductCategories();
-    if (categories.length > 0) {
-      ui.renderProductCategoryChips(categories, els.productCategoriesRow);
-    }
-  } catch (err) {
-    // Non-critical: the static example category chips stay in place if this fails.
-    console.warn("Couldn't load product categories:", err.message);
-  }
-}
-
-/**
- * Renders the default empty state prompt on the initial load of the products page.
- */
-function renderProductsIdle() {
-  ui.renderEmptyState(els.productsGrid, {
-    title: "Search for products to see results",
-    subtitle: "Search by name, look up a barcode, or browse a category above.",
-    icon: "fa-barcode",
-  });
-  els.productsCount.textContent = "Search for products to see results";
 }
 
 /* -------------------------------------------------------------------- */
@@ -1107,12 +855,9 @@ function setupEventListeners() {
   els.headerMenuBtn?.addEventListener("click", openSidebar);
   els.sidebarCloseBtn?.addEventListener("click", closeSidebar);
   els.sidebarOverlay?.addEventListener("click", closeSidebar);
-  els.cameraScanBtn?.addEventListener("click", startBarcodeCamera);
-  els.cameraStopBtn?.addEventListener("click", stopBarcodeCamera);
 
-  // Sidebar nav: bind by visual order (Meals, Product Scanner, Food Log),
-  // matching the order they appear in index.html.
-  const pageOrder = ["meals", "products", "insights", "foodlog"];
+  // Sidebar order matches the nav items in index.html.
+  const pageOrder = ["meals", "insights", "foodlog"];
   els.navLinks.forEach((link, i) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1154,15 +899,6 @@ function setupEventListeners() {
   // "See more" / "See less" toggle for the collapsed cuisine pills row.
   els.cuisineSeeMoreBtn?.addEventListener("click", toggleCuisinePillsExpanded);
 
-  // Re-measure the 2-line collapse height on resize (how many pills fit
-  // per row changes with viewport width) - only while collapsed, since
-  // "expanded" just uses max-height: none regardless of width.
-  window.addEventListener(
-    "resize",
-    debounce(() => {
-      if (!cuisinePillsExpanded) applyCuisinePillsCollapse();
-    }, 200),
-  );
 
   // Category grid (event delegation - cards are re-rendered on every load)
   els.categoriesGrid?.addEventListener("click", (e) => {
@@ -1173,9 +909,21 @@ function setupEventListeners() {
 
   // Recipe grid (event delegation)
   els.recipesGrid?.addEventListener("click", (e) => {
+    const compareButton = e.target.closest(".compare-meal-btn");
+    if (compareButton) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleMealComparison(compareButton.dataset.mealId);
+      return;
+    }
     const card = e.target.closest(".recipe-card");
     if (!card) return;
     openMealDetail(card.dataset.mealId);
+  });
+  els.mealCompareClearBtn?.addEventListener("click", () => {
+    mealComparisonSelection = [];
+    syncMealCompareButtons();
+    renderMealComparison();
   });
 
   // Meal detail
@@ -1219,66 +967,6 @@ function setupEventListeners() {
     renderRecipes(state.state.recipes);
   });
 
-  // Products page
-  const runSearchGuarded = () => {
-    if (els.searchProductBtn.disabled) return;
-    const term = els.productSearchInput?.value.trim();
-    if (!term) return;
-    els.searchProductBtn.disabled = true;
-    runProductSearch(term).finally(() => {
-      els.searchProductBtn.disabled = false;
-    });
-  };
-  els.searchProductBtn?.addEventListener("click", runSearchGuarded);
-  els.productSearchInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") runSearchGuarded();
-  });
-
-  const runLookupGuarded = () => {
-    if (els.lookupBarcodeBtn.disabled) return;
-    const barcode = els.barcodeInput?.value.trim();
-    if (!barcode) return;
-    els.lookupBarcodeBtn.disabled = true;
-    lookupBarcode(barcode).finally(() => {
-      els.lookupBarcodeBtn.disabled = false;
-    });
-  };
-  els.lookupBarcodeBtn?.addEventListener("click", runLookupGuarded);
-  els.barcodeInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") runLookupGuarded();
-  });
-
-  // Nutri-Score filter pills - filters whatever is currently loaded, client-side.
-  els.nutriScoreFilterBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeGradeFilter = btn.dataset.grade || "";
-      setActiveGradeFilterBtn(activeGradeFilter);
-      renderProductsResult(lastProductResults, { total: lastProductTotal });
-    });
-  });
-
-  // Category chips - delegated, since the real list replaces the static
-  // example chips asynchronously after loadProductCategories() resolves.
-  els.productCategoriesRow?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".product-category-btn");
-    if (!btn || !els.productCategoriesRow.contains(btn)) return;
-    const categoryId = btn.dataset.categoryId;
-    if (categoryId) {
-      filterProductsByCategory(categoryId, btn.textContent.trim());
-    }
-  });
-  els.productsGrid?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".compare-product-btn");
-    if (!btn) return;
-    const product = lastProductResults.find((item) => String(item.barcode || "") === btn.dataset.barcode && String(item.name || "") === btn.dataset.productName);
-    if (!product) return;
-    const existing = comparisonSelection.findIndex((item) => item === product);
-    if (existing >= 0) comparisonSelection.splice(existing, 1);
-    else if (comparisonSelection.length < 2) comparisonSelection.push(product);
-    else { comparisonSelection.shift(); comparisonSelection.push(product); }
-    renderComparison();
-  });
-  els.compareClearBtn?.addEventListener("click", () => { comparisonSelection.length = 0; renderComparison(); });
   els.plannerForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const ingredient = els.plannerIngredient.value.trim();
@@ -1309,10 +997,10 @@ function setupEventListeners() {
   els.quickLogBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const label = btn.querySelector("p")?.textContent || "";
-      if (label.includes("Log a Meal")) {
+      if (label.includes("Log a Meal")) navigateTo("meals");
+      if (label.includes("Compare Meals")) {
         navigateTo("meals");
-      } else if (label.includes("Scan Product")) {
-        navigateTo("products");
+        document.querySelector(".meal-compare-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     });
   });
@@ -1330,14 +1018,12 @@ async function init() {
   setupEventListeners();
   setActiveNavLink("meals");
   showSection("meals");
-  renderProductsIdle();
 
   try {
     await Promise.all([
       loadCategories(),
       loadCuisines(),
       loadInitialRecipes(),
-      loadProductCategories(),
     ]);
   } finally {
     hideLoadingOverlay();

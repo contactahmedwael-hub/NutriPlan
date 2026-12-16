@@ -231,9 +231,6 @@ button { min-height: 40px; }
 .macro-art span { display:grid;place-items:center;background:#ffffffea;border-radius:50%;width:38px;height:38px;font-weight:800;color:#065f46; }
 .protein-art { background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#2563eb;font-size:22px;flex-direction:column; }.protein-art span,.fiber-art span { font-size:13px;font-weight:700; }
 .fiber-art { background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#059669;font-size:24px;flex-direction:column; }
-.compare-product-btn { width:calc(100% - 24px);margin:0 12px 12px;padding:8px;border-radius:9px;border:1px solid #a7f3d0;color:#047857;background:#ecfdf5;font-size:12px;font-weight:700; }
-.comparison-product { min-width:0;padding:14px;border:1px solid #e5e7eb;border-radius:14px; }
-.comparison-product h4 { font-weight:700;line-height:1.35;overflow-wrap:anywhere; }
 .comparison-row { display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #f3f4f6;font-size:12px; }.comparison-row span { color:#6b7280; }.better-value { color:#059669; }
 
 @media (max-width: 1024px) {
@@ -253,24 +250,23 @@ button { min-height: 40px; }
   .weekly-macro-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .education-grid { grid-template-columns:1fr; }
   .planner-recipe-grid { grid-template-columns:1fr; }
-  #products-section .bg-linear-to-r { padding:1rem; }
-  #products-section .bg-linear-to-r h2 { font-size:1.35rem;line-height:1.25; }
-  #products-section .bg-linear-to-r > .flex, #products-section .bg-linear-to-r .mt-4.flex { flex-direction:column; }
-  #products-section .bg-linear-to-r button { width:100%; }
-  #products-section .flex.items-center.gap-4.mb-6 { align-items:flex-start;flex-direction:column;gap:.65rem; }
-  #products-section .nutri-score-filter { padding:.45rem .65rem; }
   #foodlog-section .grid-cols-7 { grid-template-columns:repeat(4,minmax(0,1fr)); }
   #foodlog-section .grid-cols-4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .comparison-results { grid-template-columns:1fr; }
-  .comparison-results > p { grid-column:span 1; }
   #meal-details .relative.h-80 { height:16rem; }
   #log-meal-modal > div { max-height:calc(100dvh - 24px);overflow-y:auto; }
   button, a, input, select { touch-action:manipulation; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important; } }
-.camera-scan-btn { padding:9px 13px;border:1px solid #ffffff80;border-radius:10px;background:#ffffff18;color:white;font-size:13px;font-weight:700; }
-.camera-scan-panel { margin-top:12px;padding:12px;border-radius:12px;background:#064e3b; }
-.camera-scan-panel[hidden] { display:none; }
-.camera-scan-panel video { display:block;width:min(100%,420px);max-height:260px;object-fit:cover;border-radius:10px;background:#052e16;margin:auto; }
-.camera-scan-panel p { text-align:center;font-size:13px;margin:10px 0;color:#d1fae5; }
-.camera-scan-panel button { display:block;margin:auto;padding:7px 12px;border-radius:8px;background:#ffffff;color:#065f46;font-size:12px;font-weight:700; }
+
+.cuisine-grid { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px; }
+.cuisine-grid .cuisine-pill { width:100%;justify-content:center;overflow:hidden;text-overflow:ellipsis;padding:.55rem .35rem; }
+.compare-meal-btn { margin-top:12px;padding:8px 11px;border:1px solid #a7f3d0;border-radius:9px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700; }
+.compare-meal-btn.selected { background:#047857;color:#fff;border-color:#047857; }
+.meal-comparison-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+.meal-comparison-card { min-width:0;border:1px solid #e5e7eb;border-radius:14px;padding:14px; }
+.meal-comparison-card img { width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px; }
+.meal-comparison-card h4 { font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere; }
+.meal-comparison-card > p { color:#6b7280;font-size:12px;margin:4px 0 10px; }
+.nutrition-unavailable { padding:10px;border-radius:9px;background:#fffbeb;color:#92400e !important; }
+@media(max-width:900px){.cuisine-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(max-width:640px){.cuisine-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.meal-comparison-grid{grid-template-columns:1fr;}}

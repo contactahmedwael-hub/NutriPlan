@@ -44,7 +44,7 @@ function writeJSON(key, value) {
 
 export const state = {
   // Navigation
-  currentPage: "meals", // "meals" | "products" | "foodlog"
+  currentPage: "meals", // "meals" | "foodlog" | "insights"
   mealsView: "list", // "list" | "detail"
 
   // Meals page data
@@ -62,7 +62,7 @@ export const state = {
 
 /**
  * Updates the app's current top-level page state pointer.
- * @param {string} page - Page identifier ('meals', 'products', 'foodlog').
+ * @param {string} page - Page identifier ('meals', 'foodlog', 'insights').
  */
 export function setPage(page) {
   state.currentPage = page;

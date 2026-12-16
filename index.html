@@ -82,13 +82,7 @@
                             <span class="font-semibold">Meals & Recipes</span>
                         </a>
                     </li>
-                    <li>
-                        <a class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 rounded-lg transition-all"
-                            href="#">
-                            <i class="fa-solid fa-barcode w-5"></i>
-                            <span class="font-medium">Product Scanner</span>
-                        </a>
-                    </li>
+
                     <li>
                         <a class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 rounded-lg transition-all" href="#">
                             <i class="fa-solid fa-chart-pie w-5"></i><span class="font-medium">Insights & Planner</span>
@@ -150,12 +144,11 @@
                     </div>
                 </div>
 
-                <div id="cuisine-pills-row" class="flex flex-wrap items-center gap-3"
-                    style="overflow: hidden; transition: max-height 0.3s ease">
+                <div id="cuisine-pills-row" class="cuisine-grid">
                     <!-- Cuisine pills are loaded here by JavaScript (TheMealDB /list.php?a=list) -->
                 </div>
-                <button id="cuisine-see-more-btn" type="button" class="cuisine-see-more-btn mt-3" style="display: none">
-                    <span>See more</span>
+                <button id="cuisine-see-more-btn" type="button" class="cuisine-see-more-btn mt-3" aria-expanded="false" style="display: none">
+                    <span>Show more</span>
                     <i class="fa-solid fa-chevron-down"></i>
                 </button>
             </div>
@@ -197,7 +190,10 @@
 
         <section id="all-recipes-section" class="px-8 py-8 bg-gray-50">
             <div>
-                <div class="flex items-center justify-between mb-6">
+                <section class="meal-compare-panel bg-white rounded-2xl border border-gray-200 p-5 mb-6" aria-labelledby="meal-compare-title">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h3 id="meal-compare-title" class="text-lg font-bold text-gray-900">Compare two meals</h3><p class="text-sm text-gray-500">Choose two recipes below to compare their estimated nutrition per serving.</p></div><button id="meal-compare-clear-btn" class="text-sm font-semibold text-emerald-700" type="button">Clear selection</button></div>
+                    <div id="meal-comparison-results" class="meal-comparison-results"><p class="text-sm text-gray-400">Select two recipes to see their nutrition side by side.</p></div>
+                </section>                <div class="flex items-center justify-between mb-6">
                     <div>
                         <h2 class="text-2xl font-bold text-gray-900">All Recipes</h2>
                         <p id="recipes-count" class="text-sm text-gray-600 mt-1">
@@ -601,202 +597,6 @@
             </div>
         </section>
 
-        <!-- ============= PRODUCT SCANNER SECTION ============= -->
-        <section id="products-section" class="px-8 py-8 bg-gray-50 min-h-screen" style="display: none">
-            <div class="max-w-7xl mx-auto">
-                <!-- Search Header -->
-                <div class="bg-linear-to-r from-emerald-600 to-teal-600 rounded-2xl p-6 mb-6 text-white">
-                    <h2 class="text-2xl font-bold mb-2">
-                        <i class="fa-solid fa-barcode mr-2"></i>
-                        Product Search & Barcode Scanner
-                    </h2>
-                    <p class="opacity-90 mb-4">
-                        Search for packaged food products to view nutrition information
-                    </p>
-
-                    <div class="flex gap-3">
-                        <div class="flex-1 relative">
-                            <input type="text" id="product-search-input"
-                                placeholder="Search by product name (e.g., Cheerios, Nutella, Coca-Cola...)"
-                                class="w-full px-5 py-3.5 pr-12 bg-white/90 backdrop-blur-sm text-gray-900 rounded-xl placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white/50" />
-                            <i class="fa-solid fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        </div>
-                        <button id="search-product-btn"
-                            class="px-6 py-3.5 bg-white text-emerald-700 rounded-xl font-semibold hover:bg-gray-100 transition-all">
-                            Search
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-4 mt-4">
-                        <div class="flex-1 h-px bg-white/30"></div>
-                        <span class="text-sm opacity-80">or</span>
-                        <div class="flex-1 h-px bg-white/30"></div>
-                    </div>
-
-                    <div class="mt-4 flex gap-3">
-                        <div class="flex-1 relative">
-                            <input type="text" id="barcode-input"
-                                placeholder="Enter barcode number (e.g., 7613034626844)"
-                                class="w-full px-5 py-3.5 pr-12 bg-white/90 backdrop-blur-sm text-gray-900 rounded-xl placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-white/50" />
-                            <i class="fa-solid fa-barcode absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        </div>
-                        <button id="lookup-barcode-btn"
-                            class="px-6 py-3.5 bg-amber-500 text-white rounded-xl font-semibold hover:bg-amber-600 transition-all">
-                            <i class="fa-solid fa-search mr-2"></i>Lookup
-                        </button>
-                    </div>
-                    <div class="mt-3"><button id="camera-scan-btn" type="button" class="camera-scan-btn"><i class="fa-solid fa-camera mr-2"></i>Scan with camera</button><div id="camera-scan-panel" class="camera-scan-panel" hidden><video id="barcode-video" playsinline muted></video><p id="camera-scan-status">Point your camera at a product barcode.</p><button id="camera-stop-btn" type="button">Close camera</button></div></div>
-                </div>
-
-                <!-- Nutrition Grade Filter -->
-                <div class="flex items-center gap-4 mb-6">
-                    <span class="text-sm font-medium text-gray-700">Filter by Nutri-Score:</span>
-                    <div class="flex gap-2">
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white"
-                            data-grade="">
-                            All
-                        </button>
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-green-100 text-green-700 hover:bg-green-200"
-                            data-grade="a">
-                            A
-                        </button>
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-lime-100 text-lime-700 hover:bg-lime-200"
-                            data-grade="b">
-                            B
-                        </button>
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
-                            data-grade="c">
-                            C
-                        </button>
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-orange-100 text-orange-700 hover:bg-orange-200"
-                            data-grade="d">
-                            D
-                        </button>
-                        <button
-                            class="nutri-score-filter px-4 py-2 rounded-lg text-sm font-bold transition-all bg-red-100 text-red-700 hover:bg-red-200"
-                            data-grade="e">
-                            E
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Category Buttons -->
-                <div class="mb-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-3">
-                        Browse by Category
-                    </h3>
-                    <div class="flex gap-3 overflow-x-auto pb-2" id="product-categories">
-                        <button
-                            class="product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105"
-                            style="background-color: #a855f7">
-                            <i class="fa-solid fa-cookie mr-1.5"></i>Snacks
-                        </button>
-                        <button
-                            class="product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105"
-                            style="background-color: #3b82f6">
-                            <i class="fa-solid fa-glass-water mr-1.5"></i>Beverages
-                        </button>
-                        <button
-                            class="product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105"
-                            style="background-color: #f97316">
-                            <i class="fa-solid fa-bread-slice mr-1.5"></i>Breakfast
-                        </button>
-                        <button
-                            class="product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105"
-                            style="background-color: #db2777">
-                            <i class="fa-solid fa-cake-candles mr-1.5"></i>Desserts
-                        </button>
-                        <button
-                            class="product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105"
-                            style="background-color: #0ea5e9">
-                            <i class="fa-solid fa-cheese mr-1.5"></i>Dairy
-                        </button>
-                    </div>
-                </div>
-
-                <section class="compare-panel bg-white rounded-2xl border border-gray-200 p-5 mb-6" aria-labelledby="compare-title">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <div><h3 id="compare-title" class="text-lg font-bold text-gray-900">Compare products</h3><p class="text-sm text-gray-500">Choose two products from your results to compare nutrients per 100g.</p></div>
-                        <button id="compare-clear-btn" class="text-sm font-semibold text-emerald-700">Clear selection</button>
-                    </div>
-                    <div id="comparison-results" class="comparison-results grid grid-cols-2 gap-3"><p class="col-span-2 text-sm text-gray-400">Your comparison will appear here.</p></div>
-                </section>
-
-                <!-- Products Grid -->
-                <div class="mb-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-xl font-bold text-gray-900">Search Results</h3>
-                        <p id="products-count" class="text-sm text-gray-600">
-                            Search for products to see results
-                        </p>
-                    </div>
-
-                    <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                        <div class="product-card bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer group"
-                            data-barcode="7613034626844">
-                            <div class="relative h-40 bg-gray-100 flex items-center justify-center overflow-hidden">
-                                <img class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
-                                    src="https://images.openfoodfacts.org/images/products/316/893/015/9742/front_fr.54.400.jpg"
-                                    alt="Product Name" loading="lazy" />
-
-                                <!-- Nutri-Score Badge -->
-                                <div
-                                    class="absolute top-2 left-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded uppercase">
-                                    Nutri-Score A
-                                </div>
-
-                                <!-- NOVA Badge -->
-                                <div class="absolute top-2 right-2 bg-lime-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center"
-                                    title="NOVA 2">
-                                    2
-                                </div>
-                            </div>
-
-                            <div class="p-4">
-                                <p class="text-xs text-emerald-600 font-semibold mb-1 truncate">
-                                    Brand Name
-                                </p>
-                                <h3
-                                    class="font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-emerald-600 transition-colors">
-                                    Product Name
-                                </h3>
-
-                                <div class="flex items-center gap-3 text-xs text-gray-500 mb-3">
-                                    <span><i class="fa-solid fa-weight-scale mr-1"></i>250g</span>
-                                    <span><i class="fa-solid fa-fire mr-1"></i>350 kcal/100g</span>
-                                </div>
-
-                                <!-- Mini Nutrition -->
-                                <div class="grid grid-cols-4 gap-1 text-center">
-                                    <div class="bg-emerald-50 rounded p-1.5">
-                                        <p class="text-xs font-bold text-emerald-700">8.5g</p>
-                                        <p class="text-[10px] text-gray-500">Protein</p>
-                                    </div>
-                                    <div class="bg-blue-50 rounded p-1.5">
-                                        <p class="text-xs font-bold text-blue-700">45.2g</p>
-                                        <p class="text-[10px] text-gray-500">Carbs</p>
-                                    </div>
-                                    <div class="bg-purple-50 rounded p-1.5">
-                                        <p class="text-xs font-bold text-purple-700">12.3g</p>
-                                        <p class="text-[10px] text-gray-500">Fat</p>
-                                    </div>
-                                    <div class="bg-orange-50 rounded p-1.5">
-                                        <p class="text-xs font-bold text-orange-700">18.5g</p>
-                                        <p class="text-[10px] text-gray-500">Sugar</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <section id="insights-section" class="px-8 py-8 bg-gray-50 min-h-screen" style="display:none">
             <div class="max-w-7xl mx-auto space-y-6">
                 <div class="insights-hero rounded-3xl p-7 md:p-10 text-white">
@@ -930,7 +730,7 @@
                                 <i class="fa-solid fa-utensils text-4xl mb-3 text-gray-300"></i>
                                 <p class="font-medium">No meals logged today</p>
                                 <p class="text-sm">
-                                    Add meals from the Meals page or scan products
+                                    Add meals from the Meals page to track your nutrition
                                 </p>
                             </div>
                         </div>
@@ -993,16 +793,7 @@
                         </div>
                     </button>
 
-                    <button
-                        class="quick-log-btn bg-white rounded-xl p-4 border-2 border-gray-200 hover:border-teal-500 transition-all text-left flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center">
-                            <i class="fa-solid fa-barcode text-teal-600 text-xl"></i>
-                        </div>
-                        <div>
-                            <p class="font-semibold text-gray-900">Scan Product</p>
-                            <p class="text-sm text-gray-500">Use barcode scanner</p>
-                        </div>
-                    </button>
+                    <button class="quick-log-btn bg-white rounded-xl p-4 border-2 border-gray-200 hover:border-teal-500 transition-all text-left flex items-center gap-4"><div class="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center"><i class="fa-solid fa-code-compare text-teal-600 text-xl"></i></div><div><p class="font-semibold text-gray-900">Compare Meals</p><p class="text-sm text-gray-500">Compare recipe nutrition</p></div></button>
                 </div>
             </div>
         </section>

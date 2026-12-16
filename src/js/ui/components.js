@@ -211,6 +211,7 @@ export function renderRecipeCards(meals, container) {
               <i class="fa-solid fa-globe text-blue-500 mr-1"></i>${escapeHtml(area || "-")}
             </span>
           </div>
+          <button type="button" class="compare-meal-btn" data-meal-id="${escapeHtml(meal.idMeal)}"><i class="fa-solid fa-code-compare mr-1"></i>Compare meal</button>
         </div>
       </div>`;
     })
@@ -258,6 +259,7 @@ export function renderRecipeListItems(meals, container) {
               <i class="fa-solid fa-globe text-blue-500 mr-1"></i>${escapeHtml(area || "-")}
             </span>
           </div>
+          <button type="button" class="compare-meal-btn mt-3" data-meal-id="${escapeHtml(meal.idMeal)}"><i class="fa-solid fa-code-compare mr-1"></i>Compare meal</button>
         </div>
       </div>`;
     })
@@ -297,9 +299,10 @@ export function renderSkeletonPills(container, count = 10) {
  * @param {HTMLElement} container
  * @param {string|null} activeArea - falsy means "All Cuisines" is active.
  */
-export function renderCuisinePills(areas, container, activeArea) {
+export function renderCuisinePills(areas, container, activeArea, expanded = false) {
   const allPill = `<button type="button" class="cuisine-pill${!activeArea ? " active" : ""}" data-area="">All Cuisines</button>`;
-  const areaPills = areas
+  const visibleAreas = expanded ? areas : areas.slice(0, 8);
+  const areaPills = visibleAreas
     .map(
       (area) =>
         `<button type="button" class="cuisine-pill${activeArea === area ? " active" : ""}" data-area="${escapeHtml(area)}">${escapeHtml(area)}</button>`
@@ -512,7 +515,7 @@ export function renderFoodLog(entries, container, { onRemove } = {}) {
       <div class="text-center py-8 text-gray-500">
         <i class="fa-solid fa-utensils text-4xl mb-3 text-gray-300"></i>
         <p class="font-medium">No meals logged today</p>
-        <p class="text-sm">Add meals from the Meals page or scan products</p>
+        <p class="text-sm">Add meals from the Meals page to track your nutrition</p>
       </div>`;
     return;
   }
@@ -788,179 +791,6 @@ export function renderNutritionFacts(container, n) {
     </div>`;
 }
 
-/* -------------------------------------------------------------------- */
-/*  Product Scanner page (via nutriplan-api.vercel.app/api/products)    */
-/* -------------------------------------------------------------------- */
-
-const NUTRI_SCORE_COLORS = {
-  a: "bg-green-500",
-  b: "bg-lime-500",
-  c: "bg-yellow-500",
-  d: "bg-orange-500",
-  e: "bg-red-500",
-};
-
-const NOVA_COLORS = {
-  1: "bg-green-500",
-  2: "bg-lime-500",
-  3: "bg-orange-500",
-  4: "bg-red-500",
-};
-
-/**
- * Helper strictly for parsing and rounding numeric amounts exactly to one decimal place.
- * @param {number|string} value - The input numeric value.
- * @returns {number} The rounded number.
- */
-function round1(value) {
-  return Math.round((Number(value) || 0) * 10) / 10;
-}
-
-/** Builds one product-card element matching the static example in index.html. */
-export function createProductCard(product) {
-  const grade = (product.nutritionGrade || "").toLowerCase();
-  const gradeColor = NUTRI_SCORE_COLORS[grade];
-  const n = product.nutrients || {};
-
-  const el = document.createElement("div");
-  el.className =
-    "product-card bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer group";
-  el.dataset.barcode = product.barcode || "";
-  el.dataset.productName = product.name || "";
-
-  const novaBadge = product.novaGroup
-    ? `<div class="absolute top-2 right-2 ${NOVA_COLORS[product.novaGroup] || "bg-gray-400"} text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center" title="NOVA ${product.novaGroup}">${product.novaGroup}</div>`
-    : "";
-
-  el.innerHTML = `
-    <div class="relative h-40 bg-gray-100 flex items-center justify-center overflow-hidden">
-      ${
-        product.image
-          ? `<img class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name || "Product")}" loading="lazy" />`
-          : `<i class="fa-solid fa-box-open text-gray-300 text-3xl"></i>`
-      }
-      <div class="absolute top-2 left-2 ${gradeColor || "bg-gray-400"} text-white text-xs font-bold px-2 py-1 rounded uppercase">
-        ${gradeColor ? `Nutri-Score ${grade}` : "Not rated"}
-      </div>
-      ${novaBadge}
-    </div>
-    <div class="p-4">
-      <p class="text-xs text-emerald-600 font-semibold mb-1 truncate">${escapeHtml(product.brand || "Unknown brand")}</p>
-      <h3 class="font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-emerald-600 transition-colors">${escapeHtml(product.name || "Unnamed product")}</h3>
-      <div class="flex items-center gap-3 text-xs text-gray-500 mb-3">
-        <span><i class="fa-solid fa-fire mr-1"></i>${Math.round(n.calories || 0)} kcal/100g</span>
-      </div>
-      <div class="grid grid-cols-4 gap-1 text-center">
-        <div class="bg-emerald-50 rounded p-1.5">
-          <p class="text-xs font-bold text-emerald-700">${round1(n.protein)}g</p>
-          <p class="text-[10px] text-gray-500">Protein</p>
-        </div>
-        <div class="bg-blue-50 rounded p-1.5">
-          <p class="text-xs font-bold text-blue-700">${round1(n.carbs)}g</p>
-          <p class="text-[10px] text-gray-500">Carbs</p>
-        </div>
-        <div class="bg-purple-50 rounded p-1.5">
-          <p class="text-xs font-bold text-purple-700">${round1(n.fat)}g</p>
-          <p class="text-[10px] text-gray-500">Fat</p>
-        </div>
-        <div class="bg-orange-50 rounded p-1.5">
-          <p class="text-xs font-bold text-orange-700">${round1(n.sugar)}g</p>
-          <p class="text-[10px] text-gray-500">Sugar</p>
-        </div>
-      </div>
-    </div>`;
-  const compareButton = document.createElement("button");
-  compareButton.type = "button";
-  compareButton.className = "compare-product-btn";
-  compareButton.dataset.barcode = product.barcode || "";
-  compareButton.dataset.productName = product.name || "";
-  compareButton.innerHTML = `<i class="fa-solid fa-code-compare"></i> Add to compare`;
-  el.appendChild(compareButton);
-  return el;
-}
-
-/**
- * Takes a list of products from the API and populates them sequentially as cards within the grid.
- * @param {Array} products - The array of retrieved product structures.
- * @param {HTMLElement} container - The parent DOM node to dump the cards into.
- */
-export function renderProductCards(products, container) {
-  container.innerHTML = "";
-  const fragment = document.createDocumentFragment();
-  products.forEach((product) => fragment.appendChild(createProductCard(product)));
-  container.appendChild(fragment);
-}
-
-/**
- * Alters the string output showing how many products were found.
- * @param {HTMLElement} el - The DOM text container.
- * @param {number} count - Rendered products count.
- * @param {Object} [options] - Pass in pagination properties (e.g. `total`) if they differ.
- */
-export function updateProductsCount(el, count, { total } = {}) {
-  if (count === 0) {
-    el.textContent = "No products found";
-  } else if (total && total !== count) {
-    el.textContent = `Showing ${count} of ${total} products`;
-  } else {
-    el.textContent = `Showing ${count} product${count === 1 ? "" : "s"}`;
-  }
-}
-
-/** Replaces the static example category chips with the real category list. */
-// Category id -> { color, icon }. Uses inline background-color rather
-// than Tailwind bg-* classes so it doesn't depend on those specific
-// shades having survived the CSS purge (these chips are entirely
-// JS-generated, so no static markup guarantees the classes are kept).
-const PRODUCT_CATEGORY_STYLES = {
-  snacks: { color: "#a855f7", icon: "fa-cookie" },
-  beverages: { color: "#3b82f6", icon: "fa-glass-water" },
-  dairies: { color: "#0ea5e9", icon: "fa-cheese" },
-  cheeses: { color: "#eab308", icon: "fa-cheese" },
-  yogurts: { color: "#ec4899", icon: "fa-bowl-food" },
-  chocolates: { color: "#92400e", icon: "fa-cookie-bite" },
-  biscuits: { color: "#ca8a04", icon: "fa-cookie" },
-  "ice-creams": { color: "#f472b6", icon: "fa-ice-cream" },
-  "breakfast-cereals": { color: "#f97316", icon: "fa-bowl-rice" },
-  breads: { color: "#d97706", icon: "fa-bread-slice" },
-  waters: { color: "#38bdf8", icon: "fa-glass-water" },
-  sodas: { color: "#dc2626", icon: "fa-wine-bottle" },
-  coffees: { color: "#78350f", icon: "fa-mug-hot" },
-  teas: { color: "#16a34a", icon: "fa-mug-saucer" },
-  fruits: { color: "#ef4444", icon: "fa-apple-whole" },
-  vegetables: { color: "#22c55e", icon: "fa-carrot" },
-  meats: { color: "#e11d48", icon: "fa-drumstick-bite" },
-  fishes: { color: "#0891b2", icon: "fa-fish" },
-  "plant-based-foods": { color: "#65a30d", icon: "fa-seedling" },
-  "chips-and-fries": { color: "#eab308", icon: "fa-utensils" },
-  sauces: { color: "#b91c1c", icon: "fa-pepper-hot" },
-  spreads: { color: "#ea580c", icon: "fa-jar" },
-  pastas: { color: "#ca8a04", icon: "fa-bowl-food" },
-  desserts: { color: "#db2777", icon: "fa-cake-candles" },
-};
-const DEFAULT_PRODUCT_CATEGORY_STYLE = { color: "#059669", icon: "fa-box" };
-
-/**
- * Creates distinct styled filter buttons for a provided array of product categories.
- * @param {Array} categories - Array of mapped category objects containing IDs and names.
- * @param {HTMLElement} container - DOM wrapper node handling layout.
- */
-export function renderProductCategoryChips(categories, container) {
-  container.innerHTML = "";
-  const fragment = document.createDocumentFragment();
-  categories.forEach((cat) => {
-    const { color, icon } = PRODUCT_CATEGORY_STYLES[cat.id] || DEFAULT_PRODUCT_CATEGORY_STYLE;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className =
-      "product-category-btn px-4 py-2 rounded-full text-sm font-semibold text-white whitespace-nowrap transition-transform hover:scale-105";
-    btn.style.backgroundColor = color;
-    btn.dataset.categoryId = cat.id;
-    btn.innerHTML = `<i class="fa-solid ${icon} mr-1.5"></i>${escapeHtml(cat.name)}`;
-    fragment.appendChild(btn);
-  });
-  container.appendChild(fragment);
-}
 /* -------------------------------------------------------------------- */
 /*  Log Meal confirmation modal                                         */
 /* -------------------------------------------------------------------- */
