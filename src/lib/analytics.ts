@@ -48,3 +48,37 @@ export function currentStreak(days: DailyTotal[], goal: number): number {
   }
   return streak;
 }
+
+export type ProteinWeightCorrelation = { correlation: number; intervals: number; averageProtein: number; averageWeightChangePerWeek: number };
+
+// Compares average logged protein between sequential check-ins with the weight-change rate.
+// Three intervals with at least three logged days each are required to avoid reporting a
+// mathematically computable but misleading coefficient from a tiny sample.
+export function proteinWeightCorrelation(entries: FoodEntry[], checkIns: WeightCheckIn[]): ProteinWeightCorrelation | null {
+  const ordered = [...checkIns].sort((a, b) => a.date.localeCompare(b.date));
+  const pairs: { protein: number; weightChangePerWeek: number }[] = [];
+  const localKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  for (let index = 1; index < ordered.length; index += 1) {
+    const previous = ordered[index - 1];
+    const current = ordered[index];
+    const start = new Date(`${previous.date}T00:00:00`);
+    const end = new Date(`${current.date}T00:00:00`);
+    const elapsedDays = (end.getTime() - start.getTime()) / 86400000;
+    if (elapsedDays < 7) continue;
+    const daily = new Map<string, number>();
+    for (const entry of entries) {
+      const key = localKey(new Date(entry.loggedAt));
+      if (key > previous.date && key <= current.date) daily.set(key, (daily.get(key) || 0) + entry.protein);
+    }
+    if (daily.size < 3) continue;
+    pairs.push({ protein: [...daily.values()].reduce((sum, value) => sum + value, 0) / daily.size, weightChangePerWeek: (current.weightKg - previous.weightKg) / elapsedDays * 7 });
+  }
+  if (pairs.length < 3) return null;
+  const meanProtein = pairs.reduce((sum, pair) => sum + pair.protein, 0) / pairs.length;
+  const meanWeight = pairs.reduce((sum, pair) => sum + pair.weightChangePerWeek, 0) / pairs.length;
+  const covariance = pairs.reduce((sum, pair) => sum + (pair.protein - meanProtein) * (pair.weightChangePerWeek - meanWeight), 0);
+  const varianceProtein = pairs.reduce((sum, pair) => sum + (pair.protein - meanProtein) ** 2, 0);
+  const varianceWeight = pairs.reduce((sum, pair) => sum + (pair.weightChangePerWeek - meanWeight) ** 2, 0);
+  if (!varianceProtein || !varianceWeight) return null;
+  return { correlation: covariance / Math.sqrt(varianceProtein * varianceWeight), intervals: pairs.length, averageProtein: meanProtein, averageWeightChangePerWeek: meanWeight };
+}

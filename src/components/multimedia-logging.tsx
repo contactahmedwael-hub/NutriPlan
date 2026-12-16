@@ -4,20 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { analyzeMeal, searchMeals, type Meal, type Nutrition } from "../lib/mealdb";
 import { classifyFoodPhoto, type FoodPrediction } from "../lib/vision";
 import { getSpeechRecognition, parseVoiceItems, type VoiceFoodItem } from "../lib/voice";
+import { datasetFoodMatch, searchNutritionFoods } from "../lib/dataset";
 
 export function ConsentDialog({ onAccept, onCancel }: { onAccept: () => void; onCancel: () => void }) {
   return <div className="np-media-backdrop"><section className="np-media-dialog" role="dialog" aria-modal="true" aria-labelledby="np-consent-title"><h2 id="np-consent-title">Before you continue</h2><p>Photos are analyzed on this device and are never uploaded or stored. Voice recognition in Chrome sends audio to Google’s speech service. NutriPlan provides general information, not medical advice.</p><div className="np-media-actions"><button onClick={onCancel}>Not now</button><button className="np-primary-button" onClick={onAccept}>I understand</button></div></section></div>;
 }
 
 type FoodLogDraft = { meal: Meal; nutrition: Nutrition | null; servings: number; name?: string };
+type RecipeMatch = { meal: Meal; nutrition: Nutrition | null; source: "themealdb" | "usda" };
 export function PhotoLogModal({ onClose, onLog }: { onClose: () => void; onLog: (draft: FoodLogDraft) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [file, setFile] = useState<Blob | null>(null);
   const [predictions, setPredictions] = useState<FoodPrediction[]>([]);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Meal[]>([]);
-  const [selected, setSelected] = useState<Meal | null>(null);
+  const [results, setResults] = useState<RecipeMatch[]>([]);
+  const [selected, setSelected] = useState<RecipeMatch | null>(null);
   const [nutrition, setNutrition] = useState<Nutrition | null>(null);
   const [servings, setServings] = useState(1);
   const [error, setError] = useState("");
@@ -47,13 +49,23 @@ export function PhotoLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
   const findRecipes = async () => {
     if (!query.trim()) return;
     setStatus("Searching recipes…"); setError(""); setSelected(null); setNutrition(null);
-    try { const found = await searchMeals(query.trim()); setResults(found); if (!found.length) setError("No matching recipes found. Try another dish name."); }
-    catch (e) { setError((e as Error).message); }
+    try {
+      let found: Meal[] = [];
+      try { found = await searchMeals(query.trim()); } catch { /* Use the local USDA dataset if MealDB is unavailable. */ }
+      if (found.length) setResults(found.map((meal) => ({ meal, nutrition: null, source: "themealdb" })));
+      else {
+        const foods = await searchNutritionFoods(query.trim());
+        setResults(foods.map((food) => ({ ...datasetFoodMatch(food), source: "usda" })));
+        if (!foods.length) setError("No recipe or USDA food match found. Try another name.");
+      }
+    }
+    catch (e) { setError(`${(e as Error).message} Try another dish name.`); }
     finally { setStatus(""); }
   };
-  const chooseRecipe = async (meal: Meal) => {
-    setSelected(meal); setNutrition(null); setStatus("Estimating nutrition…");
-    try { setNutrition(await analyzeMeal(meal)); }
+  const chooseRecipe = async (match: RecipeMatch) => {
+    setSelected(match); setNutrition(match.nutrition); setStatus(match.source === "usda" ? "Using USDA nutrition per 100 g…" : "Estimating nutrition…");
+    if (match.source === "usda") { setStatus(""); return; }
+    try { setNutrition(await analyzeMeal(match.meal)); }
     catch (e) { setError(`${(e as Error).message} You can still log this meal without an estimate.`); }
     finally { setStatus(""); }
   };
@@ -64,15 +76,15 @@ export function PhotoLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
   };
   const topIsLow = predictions.length > 0 && predictions[0].score < 0.5;
 
-  return <div className="np-media-backdrop"><section className="np-media-dialog np-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="np-photo-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-photo-title">Log by photo</h2><p>Your photo stays in this browser and is not saved.</p>
+  return <div className="np-media-backdrop"><section className="np-media-dialog np-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="np-photo-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-photo-title">Log by photo</h2><p>Your photo stays in this browser and is not saved. USDA matches provide nutrition per 100 g.</p>
     {cameraAvailable && <div className="np-camera-preview"><video ref={videoRef} autoPlay playsInline muted /><button className="np-primary-button" onClick={takePhoto}>Capture photo</button></div>}
     {(!cameraAvailable || error) && <label className="np-photo-file">Choose a photo<input type="file" accept="image/*" capture="environment" onChange={(event) => { const image = event.target.files?.[0]; if (image) void classify(image); }} /></label>}
     {file && <img className="np-photo-preview" src={URL.createObjectURL(file)} alt="Selected meal" />}
     {status && <p role="status">{status}</p>}{error && <p className="np-media-error" role="alert">{error}</p>}
     {predictions.length > 0 && <div className="np-predictions"><h3>Food-101 suggestions</h3>{topIsLow && <p>Not sure - pick or search manually.</p>}{predictions.map((item) => <button key={item.label} className="np-prediction" onClick={() => setQuery(item.label.replace(/_/g, " "))}><span>{item.label.replace(/_/g, " ")}</span><span className="np-prediction-track"><i style={{ width: `${item.score * 100}%` }} /></span><b>{Math.round(item.score * 100)}%</b></button>)}</div>}
     <div className="np-media-search"><label>Dish name<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search a recipe" /></label><button onClick={() => void findRecipes()}>Find recipes</button></div>
-    {results.length > 0 && <label className="np-recipe-select">Choose a recipe<select value={selected?.idMeal || ""} onChange={(event) => { const meal = results.find((item) => item.idMeal === event.target.value); if (meal) void chooseRecipe(meal); }}><option value="">Select a recipe…</option>{results.slice(0, 10).map((meal) => <option key={meal.idMeal} value={meal.idMeal}>{meal.strMeal}</option>)}</select></label>}
-    {selected && <div className="np-confirm-log"><div><strong>{selected.strMeal}</strong><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * servings)} kcal estimate` : "Nutrition estimate unavailable"}</span></div><label>Portion<select value={servings} onChange={(event) => setServings(Number(event.target.value))}><option value="0.5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button className="np-primary-button" onClick={() => onLog({ meal: selected, nutrition, servings })}>Add to food log</button></div>}
+    {results.length > 0 && <label className="np-recipe-select">Choose a recipe or food<select value={selected?.meal.idMeal || ""} onChange={(event) => { const match = results.find((item) => item.meal.idMeal === event.target.value); if (match) void chooseRecipe(match); }}><option value="">Select a match…</option>{results.slice(0, 10).map((match) => <option key={match.meal.idMeal} value={match.meal.idMeal}>{match.meal.strMeal}{match.source === "usda" ? " · USDA per 100 g" : ""}</option>)}</select></label>}
+    {selected && <div className="np-confirm-log"><div><strong>{selected.meal.strMeal}</strong><span>{selected.source === "usda" ? "USDA estimate · per 100 g" : "TheMealDB recipe estimate"}</span><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * servings)} kcal estimate` : "Nutrition estimate unavailable"}</span></div><label>{selected.source === "usda" ? "Portion · 100 g units" : "Portion"}<select value={servings} onChange={(event) => setServings(Number(event.target.value))}><option value="0.5">0.5×{selected.source === "usda" ? " (50 g)" : ""}</option><option value="1">1×{selected.source === "usda" ? " (100 g)" : ""}</option><option value="1.5">1.5×{selected.source === "usda" ? " (150 g)" : ""}</option><option value="2">2×{selected.source === "usda" ? " (200 g)" : ""}</option></select></label><button className="np-primary-button" onClick={() => onLog({ meal: selected.meal, nutrition, servings })}>Add to food log</button></div>}
     <div className="np-media-actions"><button onClick={onClose}>Cancel</button></div></section></div>;
 }
 
@@ -80,7 +92,7 @@ export function VoiceLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
   const [transcript, setTranscript] = useState("");
   const [listening, setListening] = useState(false);
   const [items, setItems] = useState<VoiceFoodItem[]>([]);
-  const [matched, setMatched] = useState<{ item: VoiceFoodItem; meal: Meal | null; nutrition: Nutrition | null }[]>([]);
+  const [matched, setMatched] = useState<{ item: VoiceFoodItem; meal: Meal | null; nutrition: Nutrition | null; source: "themealdb" | "usda" | "none" }[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const recognitionRef = useRef<{ stop(): void } | null>(null);
@@ -102,15 +114,20 @@ export function VoiceLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
     setItems(parsed); setStatus("Finding recipes and nutrition estimates…"); setError("");
     const rows = await Promise.all(parsed.map(async (item) => {
       try {
-        const meals = await searchMeals(item.food);
-        const meal = meals.find((entry) => entry.strMeal.toLowerCase().includes(item.food.toLowerCase())) || meals[0] || null;
-        if (!meal) return { item, meal: null, nutrition: null };
-        const detailed = await (await import("../lib/mealdb")).getMeal(meal.idMeal) || meal;
-        try { return { item, meal: detailed, nutrition: await analyzeMeal(detailed) }; }
-        catch { return { item, meal: detailed, nutrition: null }; }
-      } catch { return { item, meal: null, nutrition: null }; }
+        let meals: Meal[] = [];
+        try { meals = await searchMeals(item.food); } catch { /* Fall through to the local USDA dataset. */ }
+        const meal = meals.find((entry) => entry.strMeal.toLowerCase().includes(item.food.toLowerCase())) || (meals.length === 1 ? meals[0] : null);
+        if (meal) {
+          const detailed = await (await import("../lib/mealdb")).getMeal(meal.idMeal) || meal;
+          try { return { item, meal: detailed, nutrition: await analyzeMeal(detailed), source: "themealdb" as const }; }
+          catch { return { item, meal: detailed, nutrition: null, source: "themealdb" as const }; }
+        }
+        const food = (await searchNutritionFoods(item.food))[0];
+        if (!food) return { item, meal: null, nutrition: null, source: "none" as const };
+        return { item, ...datasetFoodMatch(food), source: "usda" as const };
+      } catch { return { item, meal: null, nutrition: null, source: "none" as const }; }
     }));
     setMatched(rows); setStatus("");
   };
-  return <div className="np-media-backdrop"><section className="np-media-dialog" role="dialog" aria-modal="true" aria-labelledby="np-voice-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-voice-title">Log by voice</h2><p>Voice recognition in Chrome sends audio to Google’s speech service.</p><button className="np-primary-button" onClick={start} disabled={listening || !Recognition}>{listening ? "Listening…" : "Start speaking"}</button>{!Recognition && <small>Voice input is supported in Chrome and Edge.</small>}<label className="np-voice-transcript">Edit your transcript<textarea value={transcript} onChange={(event) => setTranscript(event.target.value)} placeholder="For example: I had two eggs and a bowl of rice" /></label><button onClick={() => void findItems()}>Find foods</button>{status && <p role="status">{status}</p>}{error && <p className="np-media-error" role="alert">{error}</p>}{items.length > 0 && <div className="np-voice-results">{matched.map(({ item, meal, nutrition }, index) => <div key={`${item.food}-${index}`}><strong>{item.quantity} × {item.food}</strong>{meal ? <><span>Matched: {meal.strMeal}</span><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * item.quantity)} kcal estimate` : "Nutrition unavailable"}</span><button className="np-primary-button" onClick={() => onLog({ meal, nutrition, servings: item.quantity, name: item.food })}>Log this item</button></> : <span>No recipe match; try editing this food name.</span>}</div>)}</div>}<div className="np-media-actions"><button onClick={onClose}>Done</button></div></section></div>;
+  return <div className="np-media-backdrop"><section className="np-media-dialog" role="dialog" aria-modal="true" aria-labelledby="np-voice-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-voice-title">Log by voice</h2><p>Voice recognition in Chrome sends audio to Google’s speech service. If no recipe matches, USDA estimates use 100 g portions.</p><button className="np-primary-button" onClick={start} disabled={listening || !Recognition}>{listening ? "Listening…" : "Start speaking"}</button>{!Recognition && <small>Voice input is supported in Chrome and Edge.</small>}<label className="np-voice-transcript">Edit your transcript<textarea value={transcript} onChange={(event) => setTranscript(event.target.value)} placeholder="For example: I had two eggs and a bowl of rice" /></label><button onClick={() => void findItems()}>Find foods</button>{status && <p role="status">{status}</p>}{error && <p className="np-media-error" role="alert">{error}</p>}{items.length > 0 && <div className="np-voice-results">{matched.map(({ item, meal, nutrition, source }, index) => <div key={`${item.food}-${index}`}><strong>{item.quantity} × {item.food}</strong>{meal ? <><span>Matched: {meal.strMeal}{source === "usda" ? " · USDA, per 100 g" : " · TheMealDB"}</span><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * item.quantity)} kcal estimate${source === "usda" ? ` · ${item.quantity * 100} g` : ""}` : "Nutrition unavailable"}</span><button className="np-primary-button" onClick={() => onLog({ meal, nutrition, servings: item.quantity, name: item.food })}>Log this item</button></> : <span>No recipe or USDA food match; try editing this food name.</span>}</div>)}</div>}<div className="np-media-actions"><button onClick={onClose}>Done</button></div></section></div>;
 }

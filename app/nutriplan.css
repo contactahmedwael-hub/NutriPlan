@@ -864,3 +864,47 @@ body{background:#f9fafb;color:#111827}
 .np-brief-cta{font-size:13px}
 .np-brief-footer span,.np-brief-footer a{font-size:10px}
 @media(max-width:640px){.np-brief-back{font-size:11px}.np-brief-kicker{font-size:9px}.np-brief-hero h1{font-size:39px}.np-brief-hero-copy>p{font-size:14px}.np-brief-scroll{font-size:13px}.np-brief-meta span{font-size:9px}.np-brief-meta strong{font-size:14px}.np-brief-toc a{font-size:10px}.np-brief-number{font-size:9px}.np-brief-section h2{font-size:27px}.np-brief-section>p,.np-brief-section li{font-size:13px}.np-brief-pullquote strong{font-size:14px}.np-brief-flow-step strong{font-size:13px}.np-brief-flow-step small{font-size:11px}.np-brief-tech span{font-size:8px}.np-brief-trust-grid b,.np-brief-sustain-grid b{font-size:12px}.np-brief-trust-grid p,.np-brief-sustain-grid p{font-size:11px}.np-brief-insights span{font-size:10px}.np-brief-cta{font-size:12px}.np-brief-footer span{font-size:8px}.np-brief-footer a{font-size:11px}}
+
+/* USDA food dataset charts and personal correlation card. */
+.np-dataset-section{margin:26px 0;padding:23px;border:1px solid #e5e7eb;border-radius:16px;background:#f5f8f5}
+.np-dataset-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.np-dataset-heading h2{margin:5px 0;color:#111827;font-size:22px;letter-spacing:-.4px}
+.np-dataset-heading p{margin:5px 0 0;color:#6b7280;font-size:13px}
+.np-dataset-count,.np-dataset-personal{padding:7px 10px;border-radius:999px;background:#e7f6ed;color:#087b59;font-size:10px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.np-dataset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.np-dataset-card{padding:18px}
+.np-dataset-card .np-chart-heading h3{font-size:17px}
+.np-dataset-wide{grid-column:1/-1}
+.np-dataset-insight{margin:11px 0 0;padding:10px 11px;border-radius:9px;background:#f0f7f1;color:#58695e;font-size:12px;line-height:1.5}
+.np-dataset-insight strong{color:#176b4d}
+.np-dataset-state{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;border:1px dashed #cbd8ce;border-radius:12px;background:#fff;color:#526259;font-size:13px}
+.np-dataset-state p{margin:0}
+.np-user-correlation{display:flex;flex-direction:column;align-items:flex-start}
+.np-user-correlation .np-chart-heading{width:100%}
+.np-correlation-value{margin:10px 0 3px;color:#087b59;font-size:35px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.np-user-correlation>small{margin-top:auto;padding-top:12px;color:#79867d;font-size:10px;line-height:1.5}
+.np-user-correlation-empty{margin:auto 0}
+.np-user-correlation-empty strong{font-size:14px}
+.np-user-correlation-empty p{margin:7px 0 0;color:#6b7280;font-size:12px;line-height:1.6}
+.np-category-macro-chart{height:675px}
+@media(max-width:760px){.np-dataset-section{padding:15px;margin:20px 0}.np-dataset-grid{grid-template-columns:1fr}.np-dataset-wide{grid-column:auto}.np-dataset-card{padding:14px}.np-dataset-heading{align-items:flex-start}.np-dataset-heading h2{font-size:19px}.np-dataset-heading p{font-size:12px}.np-dataset-count{font-size:9px;padding:6px 8px}.np-category-macro-chart{height:620px}.np-user-correlation{min-height:230px}}
+@media(max-width:480px){.np-dataset-heading{flex-direction:column;gap:8px}.np-category-macro-chart{height:590px}.np-dataset-insight{font-size:11px}.np-dataset-card .np-chart-heading h3{font-size:15px}}
+.np-brief-backend-flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:19px 0 12px;padding:17px 12px;border:1px solid #e0ebe1;border-radius:12px;background:#f7faf6}
+.np-brief-backend-flow>div:not(.np-brief-stats-flow){min-width:112px;display:grid;gap:5px;padding:11px;border:1px solid #e2ece3;border-radius:9px;background:#fff}
+.np-brief-backend-flow b{color:#176b4d;font-size:11px}
+.np-brief-backend-flow small{color:#748278;font-size:10px}
+.np-brief-backend-flow>i{color:#16815c;font-size:17px;font-style:normal}
+.np-brief-backend-flow .np-brief-stats-flow{width:100%;margin-top:4px;color:#66756c;text-align:center;font-size:10px;line-height:1.6}
+.np-brief-backend-flow .np-brief-stats-flow b{color:#176b4d;font-size:10px}
+.np-brief-source-links{font-size:12px!important}
+.np-brief-source-links a{color:#087b57;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:640px){.np-brief-backend-flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px 9px}.np-brief-backend-flow>div:not(.np-brief-stats-flow){min-width:0;padding:9px}.np-brief-backend-flow>i{display:none}.np-brief-backend-flow b{font-size:10px}.np-brief-backend-flow small{font-size:9px}.np-brief-backend-flow .np-brief-stats-flow{grid-column:1/-1;font-size:9px}}
+.np-brief-data-sources{margin-top:23px;padding-top:18px;border-top:1px solid #e7eee7}
+.np-brief-data-sources>.np-brief-number{display:block;margin-bottom:11px}
+.np-brief-data-sources>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.np-brief-data-sources article{min-width:0;padding:13px;border:1px solid #e5ece4;border-radius:11px;background:#f9fbf8}
+.np-brief-data-sources article b{color:#234739;font-size:12px}
+.np-brief-data-sources article p{margin:6px 0;color:#69786e;font-size:11px;line-height:1.6}
+.np-brief-data-sources article a,.np-brief-data-sources article>span{color:#087b57;font-size:10px;font-weight:700;line-height:1.5;text-decoration:none}
+.np-brief-data-sources article a{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:640px){.np-brief-data-sources>div{grid-template-columns:1fr}.np-brief-data-sources article{padding:11px}.np-brief-data-sources article b{font-size:12px}.np-brief-data-sources article p{font-size:12px}.np-brief-data-sources article a,.np-brief-data-sources article>span{font-size:11px}}
