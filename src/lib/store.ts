@@ -16,6 +16,7 @@ export type FoodEntry = {
 };
 
 export type WeightCheckIn = { date: string; weightKg: number };
+export type ConsentState = { photo: boolean; voice: boolean };
 
 export type UserNutritionProfile = {
   age: number;
@@ -27,17 +28,18 @@ export type UserNutritionProfile = {
   resistanceTrainingDaysPerWeek?: number;
   trainingExperience?: "new" | "consistent" | "experienced";
   bodyFatPercent?: number;
+  calorieTargetAdjustment?: number;
 };
 
-type NutritionState = { foodLog: FoodEntry[]; favorites: string[]; userProfile: UserNutritionProfile | null; weightCheckIns: WeightCheckIn[]; hasHydrated: boolean };
-const initialState: NutritionState = { foodLog: [], favorites: [], userProfile: null, weightCheckIns: [], hasHydrated: false };
+type NutritionState = { foodLog: FoodEntry[]; favorites: string[]; userProfile: UserNutritionProfile | null; weightCheckIns: WeightCheckIn[]; consent: ConsentState; hydrationMl: number; hydrationDate: string; hasHydrated: boolean };
+const initialState: NutritionState = { foodLog: [], favorites: [], userProfile: null, weightCheckIns: [], consent: { photo: false, voice: false }, hydrationMl: 0, hydrationDate: "", hasHydrated: false };
 
 const nutritionSlice = createSlice({
   name: "nutrition",
   initialState,
   reducers: {
     hydrateState(_state, action: PayloadAction<Partial<NutritionState>>) {
-      return { foodLog: action.payload.foodLog || [], favorites: action.payload.favorites || [], userProfile: action.payload.userProfile || null, weightCheckIns: action.payload.weightCheckIns || [], hasHydrated: true };
+      return { foodLog: action.payload.foodLog || [], favorites: action.payload.favorites || [], userProfile: action.payload.userProfile || null, weightCheckIns: action.payload.weightCheckIns || [], consent: action.payload.consent || { photo: false, voice: false }, hydrationMl: action.payload.hydrationMl || 0, hydrationDate: action.payload.hydrationDate || "", hasHydrated: true };
     },
     addFoodEntry(state, action: PayloadAction<FoodEntry>) {
       state.foodLog.unshift(action.payload);
@@ -62,10 +64,20 @@ const nutritionSlice = createSlice({
       if (index >= 0) state.favorites.splice(index, 1);
       else state.favorites.push(action.payload);
     },
+    setConsent(state, action: PayloadAction<ConsentState>) {
+      state.consent = action.payload;
+    },
+    setHydration(state, action: PayloadAction<{ date: string; ml: number }>) {
+      state.hydrationDate = action.payload.date;
+      state.hydrationMl = Math.max(0, action.payload.ml);
+    },
+    resetAllData() {
+      return { ...initialState, hasHydrated: true };
+    },
   },
 });
 
-export const { hydrateState, addFoodEntry, removeFoodEntry, clearFoodLog, setUserProfile, addWeightCheckIn, toggleFavorite } = nutritionSlice.actions;
+export const { hydrateState, addFoodEntry, removeFoodEntry, clearFoodLog, setUserProfile, addWeightCheckIn, toggleFavorite, setConsent, setHydration, resetAllData } = nutritionSlice.actions;
 export const makeStore = () => configureStore({ reducer: { nutrition: nutritionSlice.reducer } });
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<AppStore["getState"]>;
