@@ -12,7 +12,6 @@ import { RecipeDetail } from "./RecipeDetail";
 import { MealsView } from "./MealsView";
 import { InsightsView } from "./InsightsView";
 import { FoodLogView } from "./FoodLogView";
-import { getSpeechRecognition } from "../lib/voice";
 import { hydrationReminderKey } from "../lib/insightRules";
 
 type Page = "meals" | "insights" | "foodlog";
@@ -109,7 +108,7 @@ export function NutriPlanApp() {
     { key: "foodlog" as const, label: "Food Log", icon: "log" },
   ];
 
-  useEffect(() => { setVoiceSupported(Boolean(getSpeechRecognition())); }, []);
+  useEffect(() => { setVoiceSupported(Boolean(window.isSecureContext && typeof MediaRecorder !== "undefined")); }, []);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -403,7 +402,7 @@ export function NutriPlanApp() {
       </main>
       {profileSetupOpen && hasHydrated && !userProfile && <ProfileSetupDialog onDismiss={() => setProfileSetupOpen(false)} onSave={(profile) => { dispatch(setUserProfile(profile)); setProfileSetupOpen(false); toast.success("Your nutrition profile has been saved."); }} />}
       {mediaDialog === "consent-photo" || mediaDialog === "consent-voice" ? <ConsentDialog onAccept={acceptMediaConsent} onCancel={() => setMediaDialog(null)} /> : null}
-      {mediaDialog === "photo" && <PhotoLogModal onClose={() => setMediaDialog(null)} onLog={(draft) => { addMediaEntry(draft); setMediaDialog(null); setPage("foodlog"); }} />}
+      {mediaDialog === "photo" && <PhotoLogModal candidateMeals={meals} onClose={() => setMediaDialog(null)} onLog={(draft) => { addMediaEntry(draft); setMediaDialog(null); setPage("foodlog"); }} />}
       {mediaDialog === "voice" && <VoiceLogModal onClose={() => setMediaDialog(null)} onLog={(draft) => { addMediaEntry(draft); setMediaDialog(null); setPage("foodlog"); }} />}
     </div>
   );

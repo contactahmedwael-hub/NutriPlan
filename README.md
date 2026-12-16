@@ -61,4 +61,4 @@ flowchart LR
 
 ## Privacy and limitations
 
-Food logs and profile data stay in browser localStorage. Photo classification runs in the browser; selected image bytes are not saved. Browser speech recognition may send audio to Google’s speech service. USDA foods are generic reference values, not exact nutrition for a prepared meal or recipe portion. Photo categories and food-name matching can be wrong; always review before logging.
+Food logs and profile data stay in browser localStorage. Photos and recorded voice are processed in the browser and are not saved. Voice translation uses the multilingual Whisper Tiny model through Transformers.js to convert speech to English; its ONNX model downloads from Hugging Face on first use and is cached by the browser. Photo guesses use Food-101 (101 broad classes), so an uncertain category is never presented as an exact recipe; photos matching currently loaded TheMealDB images can be identified directly. USDA foods are generic per-100 g references, not exact nutrition for every prepared recipe. Always review the recommendation and nutrition facts before logging.

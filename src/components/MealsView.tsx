@@ -21,7 +21,7 @@ export function MealsView(props: {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
           <span>Log by photo</span>
         </button>
-        <button className="np-meal-capture-button secondary" onClick={props.onLogByVoice} disabled={!props.voiceSupported} title={props.voiceSupported ? "Log a meal with speech recognition" : "Voice logging needs a browser with Web Speech support, such as Chrome or Edge."}>
+        <button className="np-meal-capture-button secondary" onClick={props.onLogByVoice} disabled={!props.voiceSupported} title={props.voiceSupported ? "Record and transcribe a meal on this device" : "Voice logging needs microphone access and HTTPS."}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg>
           <span>Log by voice</span>{!props.voiceSupported && <span className="np-capture-unavailable">Unavailable</span>}
         </button>
