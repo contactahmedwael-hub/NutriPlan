@@ -133,29 +133,55 @@ export function PhotoLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
 
 export function VoiceLogModal({ onClose, onLog }: { onClose: () => void; onLog: (draft: FoodLogDraft) => void }) {
   const [transcript, setTranscript] = useState("");
+  const transcriptRef = useRef("");
   const [listening, setListening] = useState(false);
   const [items, setItems] = useState<VoiceFoodItem[]>([]);
   const [matched, setMatched] = useState<{ item: VoiceFoodItem; meal: Meal | null; nutrition: Nutrition | null; source: "themealdb" | "usda" | "none" }[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const recognitionRef = useRef<{ stop(): void } | null>(null);
+  const recognitionRef = useRef<{ stop(): void; onend: (() => void) | null; onerror: ((event: Event) => void) | null; onresult: ((event: Event & { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null } | null>(null);
   const Recognition = getSpeechRecognition();
 
   const start = () => {
     if (!Recognition) { setError("Voice recognition is not supported here. Try Chrome or Edge."); return; }
-    recognitionRef.current?.stop();
-    setTranscript(""); setItems([]); setMatched([]); setError(""); setStatus("");
+    setTranscript(""); transcriptRef.current = ""; setItems([]); setMatched([]); setError("");
+    setStatus("Recording now — say what you ate. Recognition will find food matches when you finish speaking.");
     const recognition = new Recognition(); recognition.lang = "en-US"; recognition.continuous = false; recognition.interimResults = true;
-    recognition.onresult = (event) => { const text = Array.from(event.results).map((result) => result[0].transcript).join(" "); setTranscript(text); };
-    recognition.onerror = () => { if (recognitionRef.current === recognition) { setListening(false); setError("Voice recognition failed. Check microphone permission and try again."); } };
-    recognition.onend = () => { if (recognitionRef.current === recognition) { recognitionRef.current = null; setListening(false); } };
+    recognition.onresult = (event) => {
+      const text = Array.from(event.results).map((result) => result[0].transcript).join(" ").trim();
+      transcriptRef.current = text; setTranscript(text);
+      if (text) setStatus(`Recording: “${text}”`);
+    };
+    recognition.onerror = (event) => {
+      if (recognitionRef.current === recognition) {
+        const reason = (event as Event & { error?: string }).error;
+        setListening(false);
+        setError(reason === "not-allowed" || reason === "service-not-allowed"
+          ? "Microphone permission is blocked. Allow microphone access for this site, then tap Start recording again."
+          : reason === "network"
+            ? "Speech recognition needs an internet connection. Check your connection and tap Start recording again."
+            : "I couldn’t hear that clearly. Tap Start recording and try again.");
+      }
+    };
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null; setListening(false);
+        if (transcriptRef.current.trim()) void findItems(transcriptRef.current);
+        else setStatus("No speech was detected. Tap Start recording and try again, or type your meal below.");
+      }
+    };
     recognitionRef.current = recognition; setListening(true);
     try { recognition.start(); } catch { recognitionRef.current = null; setListening(false); setError("Could not start voice recognition. Tap Start speaking and try again."); }
   };
 
-  useEffect(() => () => recognitionRef.current?.stop(), []);
-  const findItems = async () => {
-    const parsed = parseVoiceItems(transcript);
+  const stop = () => recognitionRef.current?.stop();
+  useEffect(() => () => {
+    const activeRecognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (activeRecognition) { activeRecognition.onend = null; activeRecognition.onerror = null; activeRecognition.onresult = null; activeRecognition.stop(); }
+  }, []);
+  async function findItems(spokenText = transcript) {
+    const parsed = parseVoiceItems(spokenText);
     if (!parsed.length) { setError("Say a food item, such as ‘two eggs and a bowl of rice’. You can also edit the transcript."); return; }
     setItems(parsed); setStatus("Finding recipes and nutrition estimates…"); setError("");
     const rows = await Promise.all(parsed.map(async (item) => {
@@ -182,6 +208,6 @@ export function VoiceLogModal({ onClose, onLog }: { onClose: () => void; onLog: 
       } catch { return { item, meal: null, nutrition: null, source: "none" as const }; }
     }));
     setMatched(rows); setStatus("");
-  };
-  return <div className="np-media-backdrop"><section className="np-media-dialog" role="dialog" aria-modal="true" aria-labelledby="np-voice-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-voice-title">Log by voice</h2><p>Voice recognition in Chrome sends audio to Google’s speech service. Food matches use USDA nutrition per 100 g when available.</p><button className="np-primary-button" onClick={start} disabled={listening || !Recognition}>{listening ? "Listening…" : "Start speaking"}</button>{!Recognition && <small>Voice input is supported in Chrome and Edge.</small>}<label className="np-voice-transcript">Edit your transcript<textarea value={transcript} onChange={(event) => { setTranscript(event.target.value); setItems([]); setMatched([]); }} placeholder="For example: I had two eggs and a bowl of rice" /></label><button onClick={() => void findItems()}>Find foods</button>{status && <p role="status">{status}</p>}{error && <p className="np-media-error" role="alert">{error}</p>}{items.length > 0 && <div className="np-voice-results">{matched.map(({ item, meal, nutrition, source }, index) => <div key={`${item.food}-${index}`}><strong>{item.quantity} × {item.food}</strong>{meal ? <><span>Recommended: {meal.strMeal}{source === "usda" ? " · USDA, per 100 g" : " · TheMealDB"}</span><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * item.quantity)} kcal · ${Math.round(nutrition.protein * item.quantity)} g protein · ${Math.round(nutrition.carbs * item.quantity)} g carbs · ${Math.round(nutrition.fat * item.quantity)} g fat${source === "usda" ? ` · ${item.quantity * 100} g` : ""}` : "Nutrition facts unavailable. Edit the food and try again."}</span><button className="np-primary-button" disabled={!nutrition} onClick={() => onLog({ meal, nutrition, servings: item.quantity, name: item.food })}>Log this item</button></> : <span>No recipe or USDA food match; try editing this food name.</span>}</div>)}</div>}<div className="np-media-actions"><button onClick={onClose}>Done</button></div></section></div>;
+  }
+  return <div className="np-media-backdrop"><section className="np-media-dialog" role="dialog" aria-modal="true" aria-labelledby="np-voice-title"><button className="np-media-close" onClick={onClose} aria-label="Close">×</button><h2 id="np-voice-title">Log by voice</h2><p>Voice recognition in Chrome sends audio to Google’s speech service. Food matches use USDA nutrition per 100 g when available.</p><button className="np-primary-button" onClick={listening ? stop : start} disabled={!Recognition} aria-pressed={listening}>{listening ? "Stop recording" : "Start recording"}</button>{!Recognition && <small>Voice input is unavailable in this browser. You can still type a meal below.</small>}<label className="np-voice-transcript">Your transcript<textarea value={transcript} onChange={(event) => { transcriptRef.current = event.target.value; setTranscript(event.target.value); setItems([]); setMatched([]); }} placeholder="For example: I had two eggs and a bowl of rice" /></label><button onClick={() => void findItems()}>Find foods</button>{status && <p role="status" aria-live="polite">{status}</p>}{error && <p className="np-media-error" role="alert">{error}</p>}{items.length > 0 && <div className="np-voice-results">{matched.map(({ item, meal, nutrition, source }, index) => <div key={`${item.food}-${index}`}><strong>{item.quantity} × {item.food}</strong>{meal ? <><span>Recommended: {meal.strMeal}{source === "usda" ? " · USDA, per 100 g" : " · TheMealDB"}</span><span>{nutrition ? `${Math.round(nutrition.caloriesPerServing * item.quantity)} kcal · ${Math.round(nutrition.protein * item.quantity)} g protein · ${Math.round(nutrition.carbs * item.quantity)} g carbs · ${Math.round(nutrition.fat * item.quantity)} g fat${source === "usda" ? ` · ${item.quantity * 100} g` : ""}` : "Nutrition facts unavailable. Edit the food and try again."}</span><button className="np-primary-button" disabled={!nutrition} onClick={() => onLog({ meal, nutrition, servings: item.quantity, name: item.food })}>Log this item</button></> : <span>No recipe or USDA food match; try editing this food name.</span>}</div>)}</div>}<div className="np-media-actions"><button onClick={onClose}>Done</button></div></section></div>;
 }
